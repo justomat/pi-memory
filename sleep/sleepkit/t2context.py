@@ -64,8 +64,8 @@ def render(memory_dir: str | None = None, max_chars: int = 16000, per_record: in
         return {"dir": mdir, "total": len(rows), "shown": 0, "text": ""}
     parts = [HEADER.format(dir=mdir), ""] + lines
     if len(lines) < len(rows):
-        parts += ["", "%d other records are not shown. Search %s when you need them."
-                  % (len(rows) - len(lines), mdir)]
+        parts += ["", "%d other records are not shown. Use memory_search (or `python3 -m sleepkit.search`) to find them."
+                  % (len(rows) - len(lines))]
     return {"dir": mdir, "total": len(rows), "shown": len(lines), "text": "\n".join(parts)}
 
 

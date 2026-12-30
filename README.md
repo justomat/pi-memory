@@ -49,7 +49,8 @@ Do not install `pi-observational-memory` or `pi-sleep-agent` with this package. 
 |---|---|
 | `/om:status` | Show the in-session memory state, progress and worker errors |
 | `/om:view [full]` | Show the session memory and copy it to the clipboard |
-| `recall` tool | Get the exact source of an observation or reflection id |
+| `recall` tool | Get the exact source of an in-session observation or reflection id |
+| `memory_search` tool | Ranked keyword search over approved (T2) and provisional (T1) memory, with `tier`, `tag`, `project` and `includeArchived` filters. Read-only |
 | `/sleep status` | Show the buffer, provisional, quarantined and permanent counts |
 | `/sleep sleep [force]` | Run the dream pass now (it runs in the background) |
 | `/sleep nightly [dry-run]` | Mine repeated preferences, consolidate, run hygiene checks and replay |
@@ -126,6 +127,7 @@ The sleep runtime also works from a shell. In the installed package, run `python
 - `sleep/sleepkit/llm.py` has a new `pi` transport and a `SLEEP_HOST_TRANSPORT` default below the operator's own choice.
 - `sleep/sleepkit/omcapture.py` is new. It writes bridge notes to T0 in one call.
 - `sleep/extension/index.ts` finds its Python runtime inside this package first, and uses `SLEEP_PYTHON`.
+- `sleep/sleepkit/search.py` is new: the search behind `memory_search` (also `python3 -m sleepkit.search <words>`).
 - `sleep/sleepkit/t2context.py`, `pinightly.py`, `migrate_pi_memory.py` and `sleep/pi-nightly.py` are new: T2 rendering, the daily pass and migration.
 - `sleep nightly` has a new `--no-replay` flag.
 - `observational/src` imports `Type` from `typebox`, as Pi 1.12 recommends.

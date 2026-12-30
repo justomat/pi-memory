@@ -11,6 +11,7 @@ import sleep from "../sleep/extension/index.ts";
 import { createSleepBridge } from "./bridge.js";
 import { registerNightly } from "./nightly.js";
 import { resolvePython } from "./python.js";
+import { registerMemorySearch } from "./search.js";
 import { registerT2Context } from "./t2.js";
 
 export default function piMemory(pi: ExtensionAPI) {
@@ -24,6 +25,7 @@ export default function piMemory(pi: ExtensionAPI) {
 	sleep(pi);
 	registerT2Context(pi);
 	registerNightly(pi);
+	registerMemorySearch(pi);
 	const bridge = createSleepBridge(pi);
 	observationalMemory(bridge.wrap(pi));
 }
