@@ -57,10 +57,14 @@ function findRepo() {
       return "";
     }
   })();
-  const bases = [process.env.SLEEP_REPO, fromPackage, fromSelf,
+  // fromSelf comes before fromPackage: inside @geraldi/pi-memory the runtime ships next to
+  // this file (or under ./sleep when the extension is bundled into dist/), and a separately
+  // installed pi-sleep-agent must not take its place.
+  const bases = [process.env.SLEEP_REPO, fromSelf, fromPackage,
                  path.join(os.homedir(), "Research", "sleep")].filter(Boolean);
   const candidates = bases.flatMap((base) => [
     base,
+    path.join(base, "sleep"),
     path.join(base, "node_modules", "pi-sleep-agent"),
   ]);
   for (const c of candidates) {

@@ -56,7 +56,18 @@ def binary() -> str:
 #            only ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN, so it survives a machine
 #            where no agent CLI is installed or allowed to nest, and it returns real
 #            token counts, which the CLI paths cannot.
-TRANSPORTS = ("omo", "claude", "http")
+#   pi     - Pi's own headless mode (`pi -p`), using the models configured in Pi. Only
+#            chosen when SLEEP_LLM_TRANSPORT=pi; the @geraldi/pi-memory extension sets
+#            that for the runs it starts, so auto-detection elsewhere is unchanged.
+TRANSPORTS = ("omo", "claude", "http", "pi")
+
+
+def _pi_binary() -> str | None:
+    for cand in (os.environ.get("PI_BIN"), shutil.which("pi"),
+                 os.path.expanduser("~/.pi/agent/bin/pi")):
+        if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    return None
 
 
 def _omo_binary() -> str | None:
@@ -100,8 +111,11 @@ def resolve_transport(model_transport: str | None = None) -> str:
     requested transport that is not eligible raises rather than silently falling back,
     because an operator who pinned one wants to hear that it is not usable here.
     """
+    # SLEEP_HOST_TRANSPORT is the host extension's default (Pi sets "pi"). It ranks below
+    # both places an operator can name a transport, so their choice still wins.
     forced = (model_transport or os.environ.get("SLEEP_LLM_TRANSPORT") or
-              _env_file_values().get("SLEEP_LLM_TRANSPORT", "")).strip().lower()
+              _env_file_values().get("SLEEP_LLM_TRANSPORT", "") or
+              os.environ.get("SLEEP_HOST_TRANSPORT", "")).strip().lower()
     if forced:
         if forced not in TRANSPORTS:
             raise ValueError("unknown SLEEP_LLM_TRANSPORT %r (one of %s)"
@@ -227,9 +241,48 @@ def omo_model(explicit: str | None = None) -> str | None:
 
 
 def effective_model(model: str | None = None) -> str:
-    if resolve_transport() == "omo":
+    transport = resolve_transport()
+    if transport == "omo":
         return omo_model(model) or "OmO default"
+    if transport == "pi":
+        return omo_model(model) or "Pi default"
     return resolve_model(model)
+
+
+def _run_pi(system_prompt_file: str, user_prompt: str, model: str | None,
+            allowed_tools: str, timeout_s: int) -> dict:
+    """`pi -p` with sleep's system prompt and the prompt on stdin.
+
+    The nested Pi loads no extensions, skills, context files or MCP servers, so it
+    cannot re-enter sleep or pick up project instructions. Calls that may only read
+    get read-only tools; the others keep Pi's default tools.
+    """
+    exe = _pi_binary()
+    if not exe:
+        return {"argv": [], "exit": 127, "stdout": "", "stderr": "pi binary not found; set PI_BIN", "json": None}
+    try:
+        system = open(system_prompt_file, encoding="utf-8").read()
+    except OSError as exc:
+        return {"argv": [], "exit": 2, "stdout": "", "stderr": "system prompt unreadable: %s" % exc, "json": None}
+    argv = [exe, "-p", "--no-session", "--no-extensions", "--no-skills",
+            "--no-prompt-templates", "--no-context-files", "--no-mcp",
+            "--system-prompt", system.strip()]
+    if not any(t in (allowed_tools or "") for t in ("Write", "Edit")):
+        argv += ["--tools", "read,grep,find,ls"]
+    if model:
+        argv += ["--model", model]
+    root = os.path.dirname(os.path.dirname(os.path.abspath(paths.__file__)))
+    env = auth_env()
+    env["SLEEP_LLM_INVOKED"] = "1"   # a nested call must not re-trigger sleep
+    try:
+        proc = subprocess.run(argv, input=user_prompt, capture_output=True, text=True, timeout=timeout_s,
+                              env=env, cwd=root)
+        out, err, code = proc.stdout, proc.stderr, proc.returncode
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        out, err, code = "", str(exc)[:400], 124
+    if code == 0 and not out.strip():
+        code, err = 1, (err or "pi returned no answer")[-400:]
+    return {"argv": argv[:2] + ["..."], "exit": code, "stdout": out, "stderr": err, "json": None}
 
 
 def _run_omo(system_prompt_file: str, user_prompt: str, model: str | None,
@@ -341,6 +394,12 @@ def run(system_prompt_file: str, user_prompt: str, add_dirs: list[str],
         # explicit choice reaches it (see omo_model).
         res = _run_omo(system_prompt_file, user_prompt,
                        omo_model(omo_model_arg), timeout_s)
+        if output_format == "json":
+            res["json"] = {"result": res.get("stdout") or ""}
+        return res
+    if transport == "pi":
+        res = _run_pi(system_prompt_file, user_prompt, omo_model(omo_model_arg),
+                      allowed_tools, timeout_s)
         if output_format == "json":
             res["json"] = {"result": res.get("stdout") or ""}
         return res
