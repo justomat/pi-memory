@@ -16,6 +16,8 @@ import re
 
 from . import paths, store
 
+KIND_PRIORITY = {"preference": 0, "procedure": 1, "warning": 2, "fact": 3}
+
 HEADER = ("Approved long-term memory (T2). Each line is a record a person approved. "
           "Newer lines win when two conflict. The full record is the file named in brackets, "
           "under {dir}.")
@@ -42,20 +44,27 @@ def render(memory_dir: str | None = None, max_chars: int = 16000, per_record: in
                 continue
             when = str(meta.get("event_at") or meta.get("ts") or "")[:10]
             order = str(meta.get("promoted_at") or meta.get("ts") or "")
-            rows.append((when, order, name[:-3], body))
+            rows.append((when, order, name[:-3], body, str(meta.get("kind") or "fact")))
     rows.sort(key=lambda r: (r[0], r[1], r[2]), reverse=True)
-    lines, used = [], 0
-    for when, _order, slug, body in rows:
-        line = "- [%s] %s%s" % (slug, (when + " ") if when else "", _one_line(body, per_record))
-        if used + len(line) + 1 > max_chars:
-            break
-        lines.append(line)
-        used += len(line) + 1
+    # Choose what fits by kind first: a standing preference outlives any single fact,
+    # so it must not be pushed out by a busy week. Then show the chosen lines newest first.
+    chosen, used = set(), 0
+    for i in sorted(range(len(rows)), key=lambda i: (KIND_PRIORITY.get(rows[i][4], 3), i)):
+        when, _order, slug, body, _kind = rows[i]
+        size = len("- [%s] %s%s" % (slug, (when + " ") if when else "", _one_line(body, per_record))) + 1
+        if used + size > max_chars:
+            continue
+        chosen.add(i)
+        used += size
+    lines = []
+    for i, (when, _order, slug, body, _kind) in enumerate(rows):
+        if i in chosen:
+            lines.append("- [%s] %s%s" % (slug, (when + " ") if when else "", _one_line(body, per_record)))
     if not lines:
         return {"dir": mdir, "total": len(rows), "shown": 0, "text": ""}
     parts = [HEADER.format(dir=mdir), ""] + lines
     if len(lines) < len(rows):
-        parts += ["", "%d older records are not shown. Search %s when you need them."
+        parts += ["", "%d other records are not shown. Search %s when you need them."
                   % (len(rows) - len(lines), mdir)]
     return {"dir": mdir, "total": len(rows), "shown": len(lines), "text": "\n".join(parts)}
 

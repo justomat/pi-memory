@@ -66,7 +66,7 @@ The `sleep` skill tells the agent how to use the sleep CLI.
 - When the agent settles, sleep checks its gate. By default it needs at least 3 records and 6 hours since the last pass. If the gate passes, the dream pass runs as a separate background process.
 - The dream pass calls a model through `pi -p` with no extensions, skills, context files or MCP servers. It uses your default Pi model, or `SLEEP_MODEL` when that is set.
 - At each request, sleep adds T1 memory for the current project to the context. The block is marked as unverified background.
-- Each turn, approved T2 memory is added to the system prompt, newest first, up to `PI_MEMORY_T2_MAX_CHARS` (16000). The block is rebuilt only when T2 changes, so the prompt cache keeps working.
+- Each turn, approved T2 memory is added to the system prompt (preferences, then procedures and warnings, then the newest facts), up to `PI_MEMORY_T2_MAX_CHARS` (16000). The block is rebuilt only when T2 changes, so the prompt cache keeps working.
 - Every day at 03:00 the full dream pass (`nightly`) runs. See [Daily dream pass](#daily-dream-pass).
 
 ## Daily dream pass

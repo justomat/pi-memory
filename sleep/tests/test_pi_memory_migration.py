@@ -104,7 +104,9 @@ class MigrationTest(unittest.TestCase):
         self.run_migration()
         block = self.t2.render(max_chars=170)
         self.assertEqual(block["shown"], 1)
-        self.assertIn("3 older records are not shown", block["text"])
+        self.assertIn("3 other records are not shown", block["text"])
+        # A preference is kept before a newer fact.
+        self.assertIn("preference", block["text"])
 
     def test_cli_prints_json(self):
         import subprocess
