@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-memory",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Tiered observational memory with a daily dream cycle for Pi: in-session observations and reflections, cross-session provisional memory, and human-approved permanent memory. Windows, macOS and Linux.",
   "type": "module",
   "license": "MIT",
@@ -43,6 +43,7 @@
     "sleep/skills/sleep/SKILL.md",
     "sleep/sleep.py",
     "sleep/pi-nightly.py",
+    "sleep/recall-mcp.py",
     "sleep/sleepkit/*.py",
     "sleep/prompts/*.md",
     "sleep/replay/tasks.json",

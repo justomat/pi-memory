@@ -61,6 +61,24 @@ Do not install `pi-observational-memory` or `pi-sleep-agent` with this package. 
 
 The `sleep` skill tells the agent how to use the sleep CLI.
 
+
+## Recall from other agents
+
+`sleep/recall-mcp.py` is a read-only MCP server with one tool, `recall`. It searches the same memory from Claude Code, Codex or any other MCP client. It needs Python 3.10 or later.
+
+```json
+{
+  "mcpServers": {
+    "dream_memory": {
+      "command": "python3",
+      "args": ["-B", "<home>/.pi/agent/npm/node_modules/@geraldi/pi-memory/sleep/recall-mcp.py"]
+    }
+  }
+}
+```
+
+Replace `<home>` with your home directory. The server also reads the files of the older `pi-memory` plugin in `~/.pi/agent/memory`, when they exist.
+
 ## How it runs
 
 - On each turn, observational memory may run the observer, reflector or dropper in the background. See [observational/docs/how-it-works.md](observational/docs/how-it-works.md).
@@ -127,6 +145,7 @@ The sleep runtime also works from a shell. In the installed package, run `python
 - `sleep/sleepkit/llm.py` has a new `pi` transport and a `SLEEP_HOST_TRANSPORT` default below the operator's own choice.
 - `sleep/sleepkit/omcapture.py` is new. It writes bridge notes to T0 in one call.
 - `sleep/extension/index.ts` finds its Python runtime inside this package first, and uses `SLEEP_PYTHON`.
+- `sleep/recall-mcp.py` and `sleep/sleepkit/recall_mcp.py` are new: the read-only MCP recall server for other agents.
 - `sleep/sleepkit/search.py` is new: the search behind `memory_search` (also `python3 -m sleepkit.search <words>`).
 - `sleep/sleepkit/t2context.py`, `pinightly.py`, `migrate_pi_memory.py` and `sleep/pi-nightly.py` are new: T2 rendering, the daily pass and migration.
 - `sleep nightly` has a new `--no-replay` flag.

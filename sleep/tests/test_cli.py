@@ -1128,7 +1128,7 @@ class TransportSelection(unittest.TestCase):
         sys.path.insert(0, os.path.join(REPO, "tools"))
         self.llm = importlib.import_module("sleepkit.llm")
         self._saved = {k: os.environ.get(k) for k in
-                       ("SLEEP_LLM_TRANSPORT", "SLEEP_HOME", "ANTHROPIC_BASE_URL",
+                       ("SLEEP_LLM_TRANSPORT", "SLEEP_HOST_TRANSPORT", "SLEEP_HOME", "ANTHROPIC_BASE_URL",
                         "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_MODEL", "SLEEP_MODEL", "CLAUDE_BIN")}
         for k in self._saved:
             os.environ.pop(k, None)
