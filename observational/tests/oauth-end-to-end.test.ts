@@ -63,6 +63,28 @@ function toolUseStream(toolInput: unknown): string {
 	]);
 }
 
+/**
+ * The same tool call as an OpenAI chat-completions stream. Pi 1.12 routes the
+ * kimi-coding provider through `/chat/completions` even when the model says
+ * `anthropic-messages`, so the mock answers in whichever shape was requested.
+ */
+function chatCompletionsToolStream(toolInput: unknown): string {
+	const chunk = (choice: unknown, extra: Record<string, unknown> = {}) =>
+		`data: ${JSON.stringify({ id: "chatcmpl_e2e", object: "chat.completion.chunk", model: "om-e2e", choices: [choice], ...extra })}\n\n`;
+	return [
+		chunk({
+			index: 0,
+			delta: {
+				role: "assistant",
+				tool_calls: [{ index: 0, id: "call_e2e", type: "function", function: { name: "record_observations", arguments: JSON.stringify(toolInput) } }],
+			},
+			finish_reason: null,
+		}),
+		chunk({ index: 0, delta: {}, finish_reason: "tool_calls" }, { usage: { prompt_tokens: 12, completion_tokens: 30, total_tokens: 42 } }),
+		"data: [DONE]\n\n",
+	].join("");
+}
+
 async function startMockAnthropic(requests: RecordedRequest[]): Promise<{ server: Server; baseUrl: string }> {
 	const server = createServer((req, res) => {
 		const chunks: Buffer[] = [];
@@ -71,14 +93,15 @@ async function startMockAnthropic(requests: RecordedRequest[]): Promise<{ server
 			const raw = Buffer.concat(chunks).toString("utf8");
 			requests.push({ headers: req.headers as Record<string, string | undefined>, body: raw ? JSON.parse(raw) : undefined });
 			res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
-			res.end(toolUseStream({
+			const toolInput = {
 				observations: [{
 					timestamp: "2026-05-02 10:30",
 					content: "User authenticated with an OAuth provider and asked for memory consolidation.",
 					relevance: "high",
 					sourceEntryIds: ["raw-1"],
 				}],
-			}));
+			};
+			res.end(req.url?.endsWith("/chat/completions") ? chatCompletionsToolStream(toolInput) : toolUseStream(toolInput));
 		});
 	});
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
