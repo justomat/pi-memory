@@ -99,7 +99,7 @@ export const pythonSender: Sender = (payload) =>
 		const repo = process.env.SLEEP_REPO || "";
 		if (!repo || !existsSync(path.join(repo, "sleepkit", "omcapture.py"))) return resolve();
 		try {
-			const child = spawn("python3", ["-m", "sleepkit.omcapture"], {
+			const child = spawn(process.env.SLEEP_PYTHON || "python3", ["-m", "sleepkit.omcapture"], {
 				cwd: repo,
 				env: { ...process.env, PYTHONPATH: repo },
 				stdio: ["pipe", "ignore", "ignore"],

@@ -1,7 +1,7 @@
 {
   "name": "@geraldi/pi-memory",
-  "version": "0.1.0",
-  "description": "Tiered observational memory with a dream cycle for Pi: in-session observations and reflections, cross-session provisional memory, and human-approved permanent memory.",
+  "version": "0.2.0",
+  "description": "Tiered observational memory with a daily dream cycle for Pi: in-session observations and reflections, cross-session provisional memory, and human-approved permanent memory. Windows, macOS and Linux.",
   "type": "module",
   "license": "MIT",
   "author": "Geraldi Sutanto",
@@ -42,6 +42,7 @@
     "sleep/extension/index.ts",
     "sleep/skills/sleep/SKILL.md",
     "sleep/sleep.py",
+    "sleep/pi-nightly.py",
     "sleep/sleepkit/*.py",
     "sleep/prompts/*.md",
     "sleep/replay/tasks.json",
@@ -78,5 +79,10 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
-  }
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ]
 }

@@ -33,6 +33,8 @@ import { createRequire } from "node:module";
 
 const TRACE_LIMIT = 256 * 1024;
 const PROVISIONAL_TYPE = "sleep-provisional-memory";
+// SLEEP_PYTHON lets the host name the interpreter (`python` on most Windows installs).
+const PYTHON = () => process.env.SLEEP_PYTHON || "python3";
 const DISABLED = () => process.env.SLEEP_DISABLE === "1" || process.env.SLEEP_LLM_INVOKED === "1";
 
 /**
@@ -117,7 +119,7 @@ function sleepctl(args, timeoutMs = 20000) {
   if (DISABLED()) return Promise.resolve({ ok: false, reason: "sleep disabled (SLEEP_DISABLE=1)" });
   if (!existsSync(SLEEPCTL)) return Promise.resolve({ ok: false, reason: "sleep.py missing at " + SLEEPCTL });
   return new Promise((resolve) => {
-    execFile("python3", [SLEEPCTL, ...args],
+    execFile(PYTHON(), [SLEEPCTL, ...args],
       { timeout: timeoutMs, maxBuffer: 4 << 20, cwd: REPO, env: { ...process.env, SLEEP_HOME } },
       (err, stdout, stderr) => {
         const out = String(stdout || "");
@@ -143,7 +145,7 @@ function runHook(mode, payload, track, timeoutMs = 8000) {
     let cancel = () => {};
     const finish = () => { if (!done) { done = true; cancel(); resolve(); } };
     try {
-      const child = spawn("python3", ["-m", "sleepkit.hookio", mode], {
+      const child = spawn(PYTHON(), ["-m", "sleepkit.hookio", mode], {
         cwd: REPO,
         env: { ...process.env, PYTHONPATH: REPO, SLEEP_HOME },
         stdio: ["pipe", "ignore", "ignore"],
@@ -177,7 +179,7 @@ function runDetached(args, logName = "hook.log") {
     fd = openSync(path.join(LOG_DIR, logName), "a");
   } catch { /* without a log the output is lost, but the job must run anyway */ }
   try {
-    const child = spawn("python3", [SLEEPCTL, ...args], {
+    const child = spawn(PYTHON(), [SLEEPCTL, ...args], {
       cwd: REPO,
       env: { ...process.env, SLEEP_HOME },
       stdio: ["ignore", fd ?? "ignore", fd ?? "ignore"],

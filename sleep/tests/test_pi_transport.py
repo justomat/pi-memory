@@ -58,7 +58,7 @@ class PiTransportTest(unittest.TestCase):
         self.assertEqual(res["exit"], 0)
         self.assertEqual(res["stdout"], "remember this")
         for flag in ("-p", "--no-session", "--no-extensions", "--no-context-files",
-                     "--tools read,grep,find,ls", "--model prov/model-x", "You consolidate memory."):
+                     "--tools read,grep,find,ls", "--model prov/model-x", "--system-prompt " + self.system):
             self.assertIn(flag, res["stderr"])
 
     def test_write_calls_keep_default_tools(self):

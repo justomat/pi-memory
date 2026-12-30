@@ -64,7 +64,8 @@ TRANSPORTS = ("omo", "claude", "http", "pi")
 
 def _pi_binary() -> str | None:
     for cand in (os.environ.get("PI_BIN"), shutil.which("pi"),
-                 os.path.expanduser("~/.pi/agent/bin/pi")):
+                 os.path.expanduser("~/.pi/agent/bin/pi"),
+                 os.path.expanduser("~/.pi/agent/bin/pi.cmd")):
         if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
             return cand
     return None
@@ -260,13 +261,13 @@ def _run_pi(system_prompt_file: str, user_prompt: str, model: str | None,
     exe = _pi_binary()
     if not exe:
         return {"argv": [], "exit": 127, "stdout": "", "stderr": "pi binary not found; set PI_BIN", "json": None}
-    try:
-        system = open(system_prompt_file, encoding="utf-8").read()
-    except OSError as exc:
-        return {"argv": [], "exit": 2, "stdout": "", "stderr": "system prompt unreadable: %s" % exc, "json": None}
+    if not os.path.isfile(system_prompt_file):
+        return {"argv": [], "exit": 2, "stdout": "", "stderr": "system prompt unreadable: %s" % system_prompt_file, "json": None}
+    # Pi reads --system-prompt as a file when given a path. Passing the path keeps
+    # newlines out of argv, which a Windows pi.cmd shim would otherwise mangle.
     argv = [exe, "-p", "--no-session", "--no-extensions", "--no-skills",
             "--no-prompt-templates", "--no-context-files", "--no-mcp",
-            "--system-prompt", system.strip()]
+            "--system-prompt", os.path.abspath(system_prompt_file)]
     if not any(t in (allowed_tools or "") for t in ("Write", "Edit")):
         argv += ["--tools", "read,grep,find,ls"]
     if model:

@@ -502,11 +502,14 @@ def cmd_nightly(a) -> int:
                                          force=a.force, dry_run=a.dry_run,
                                          findings=issues,
                                          min_urgency=0 if a.no_doctor_gate else a.min_urgency)
-    rep["replay"] = replay_mod.nightly(tasks_path=a.replay_tasks, model=a.model,
-                                       budget=a.replay_budget,
-                                       limit=a.replay_limit,
-                                       interval_hours=a.replay_interval,
-                                       dry_run=a.dry_run)
+    if getattr(a, "no_replay", False):
+        rep["replay"] = {"skipped": True, "reason": "--no-replay"}
+    else:
+        rep["replay"] = replay_mod.nightly(tasks_path=a.replay_tasks, model=a.model,
+                                           budget=a.replay_budget,
+                                           limit=a.replay_limit,
+                                           interval_hours=a.replay_interval,
+                                           dry_run=a.dry_run)
     # The report is machine-read (launchd tails it, tests parse it), so stdout stays a
     # single JSON document. The human-readable line rides inside it and is echoed as
     # PLAIN TEXT only on a terminal, where a person is the one reading the night.
@@ -813,6 +816,8 @@ def main(argv=None) -> int:
     nt.add_argument("--replay-interval", type=float, default=168.0, dest="replay_interval",
                     help="hours between unattended replay passes (0 = every night)")
     nt.add_argument("--replay-limit", type=int, default=3, dest="replay_limit")
+    nt.add_argument("--no-replay", action="store_true", dest="no_replay",
+                    help="skip the replay measurement for this pass")
     nt.add_argument("--replay-budget", type=float, default=0.50, dest="replay_budget",
                     help="maximum USD across both A/B arms per task")
     nt.add_argument("--replay-tasks", dest="replay_tasks",
